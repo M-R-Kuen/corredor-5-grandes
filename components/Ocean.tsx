@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { SPECIES } from "@/lib/species";
+import { SHAPES } from "@/lib/shapes";
 import { bubbleFrag, bubbleVert, fishFrag, fishVert, particleFrag, particleVert, snowFrag, snowVert, waterFrag, waterVert } from "@/lib/shaders";
 
 /* Escena WebGL del hero:
@@ -16,13 +17,7 @@ const MORPH_S = 2.4;
 const N_AMBIENT = 200;
 const N_BURST = 160;
 // proporciones (ancho, alto) de cada nube normalizada, en el orden de SPECIES
-const SHAPE = [
-  { w: 1, h: 0.851 },
-  { w: 1, h: 0.379 },
-  { w: 1, h: 0.483 },
-  { w: 1, h: 0.37 },
-  { w: 1, h: 0.336 },
-];
+const SHAPE = SHAPES;
 
 export type OceanHandle = { goTo: (i: number) => void };
 

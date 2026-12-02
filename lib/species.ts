@@ -32,7 +32,7 @@ export const SPECIES: Species[] = [
     sci: "Tursiops truncatus",
     fact: "Se lo ve en grupos cerca de la costa, siguiendo cardúmenes.",
     depth: 6,
-    place: { x: 1.2, y: -0.28, width: 3.7, tilt: 0.12, flip: 1 },
+    place: { x: 1.2, y: -0.34, width: 3.7, tilt: 0.04, flip: 1 },
   },
   {
     id: "orca",
@@ -41,7 +41,7 @@ export const SPECIES: Species[] = [
     sci: "Orcinus orca",
     fact: "Recorre la costa rionegrina y caza cerca de las loberías.",
     depth: 10,
-    place: { x: 1.15, y: -0.15, width: 4.1, tilt: 0.02, flip: 1 },
+    place: { x: 1.25, y: -0.25, width: 3.3, tilt: 0, flip: 1 },
   },
   {
     id: "ballena",
@@ -50,7 +50,7 @@ export const SPECIES: Species[] = [
     sci: "Eubalaena australis",
     fact: "Llega al golfo San Matías entre el invierno y la primavera.",
     depth: 16,
-    place: { x: 1.1, y: -0.42, width: 4.7, tilt: -0.03, flip: 1 },
+    place: { x: 1.05, y: -0.72, width: 4.8, tilt: 0, flip: 1 },
   },
   {
     id: "tiburon",
