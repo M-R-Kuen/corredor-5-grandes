@@ -137,7 +137,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
         uRotY: { value: 0 },
         uMouse: { value: new THREE.Vector2(99, 99) },
         uRepel: { value: 0 },
-        uSize: { value: 2.9 },
+        uSize: { value: 3.4 },
         uPixelRatio: { value: dpr },
         uInk: { value: new THREE.Color("#10204A") },
       },

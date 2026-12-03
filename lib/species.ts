@@ -25,7 +25,7 @@ export const SPECIES: Species[] = [
     where: "Lobería Punta Bermeja",
     coords: "41°09′S  63°05′W",
     depth: 2,
-    place: { x: 0.1, y: -0.55, width: 4.0, tilt: 0, flip: 1 },
+    place: { x: 0.2, y: -0.7, width: 6.0, tilt: 0, flip: 1 },
   },
   {
     id: "delfin",
@@ -35,7 +35,7 @@ export const SPECIES: Species[] = [
     where: "Costa de El Cóndor",
     coords: "41°03′S  62°49′W",
     depth: 6,
-    place: { x: 0, y: -0.55, width: 4.8, tilt: 0.04, flip: 1 },
+    place: { x: 0, y: -0.8, width: 6.4, tilt: 0.04, flip: 1 },
   },
   {
     id: "orca",
@@ -45,7 +45,7 @@ export const SPECIES: Species[] = [
     where: "Punta Bermeja",
     coords: "41°09′S  63°05′W",
     depth: 10,
-    place: { x: 0.1, y: -0.45, width: 4.3, tilt: 0, flip: 1 },
+    place: { x: 0.15, y: -0.75, width: 5.8, tilt: 0, flip: 1 },
   },
   {
     id: "ballena",
@@ -55,7 +55,7 @@ export const SPECIES: Species[] = [
     where: "Golfo San Matías",
     coords: "41°00′S  64°10′W",
     depth: 16,
-    place: { x: 0, y: -0.95, width: 6.0, tilt: 0, flip: 1 },
+    place: { x: 0, y: -1.2, width: 7.6, tilt: 0, flip: 1 },
   },
   {
     id: "tiburon",
@@ -65,6 +65,6 @@ export const SPECIES: Species[] = [
     where: "Bahía Creek",
     coords: "41°06′S  63°55′W",
     depth: 32,
-    place: { x: 0, y: -1.45, width: 5.0, tilt: -0.05, flip: 1 },
+    place: { x: 0, y: -1.65, width: 6.6, tilt: -0.05, flip: 1 },
   },
 ];
