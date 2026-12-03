@@ -14,8 +14,8 @@ import { bubbleFrag, bubbleVert, particleFrag, particleVert, snowFrag, snowVert,
 
 const WL = 0.56; // nivel del mar en la pantalla (0 abajo, 1 arriba)
 const MORPH_S = 2.4;
-const N_AMBIENT = 200;
-const N_BURST = 160;
+const N_AMBIENT = 70;
+const N_BURST = 90;
 // proporciones (ancho, alto) de cada nube normalizada, en el orden de SPECIES
 const SHAPE = SHAPES;
 
@@ -71,7 +71,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       const r = Math.random();
       bSeed[i * 4 + 0] = Math.random();
       bSeed[i * 4 + 1] = burst ? Math.random() : 0.12 + Math.random() * 0.38;
-      bSeed[i * 4 + 2] = burst ? 3 + r * r * 10 : Math.random() < 0.035 ? 30 + Math.random() * 60 : 3 + r * r * r * 14;
+      bSeed[i * 4 + 2] = burst ? 3 + r * r * 10 : Math.random() < 0.04 ? 30 + Math.random() * 50 : 3 + r * r * r * 14;
       bSeed[i * 4 + 3] = Math.random();
     }
     const bGeo = new THREE.BufferGeometry();
@@ -136,7 +136,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
         uRotY: { value: 0 },
         uMouse: { value: new THREE.Vector2(99, 99) },
         uRepel: { value: 0 },
-        uSize: { value: 2.6 },
+        uSize: { value: 2.9 },
         uPixelRatio: { value: dpr },
         uInk: { value: new THREE.Color("#10204A") },
       },

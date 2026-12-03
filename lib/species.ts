@@ -23,7 +23,7 @@ export const SPECIES: Species[] = [
     sci: "Otaria flavescens",
     fact: "La lobería de Punta Bermeja es una de sus colonias continentales más importantes.",
     depth: 2,
-    place: { x: 1.35, y: -0.2, width: 3.1, tilt: 0, flip: 1 },
+    place: { x: 1.5, y: -0.55, width: 4.0, tilt: 0, flip: 1 },
   },
   {
     id: "delfin",
@@ -32,7 +32,7 @@ export const SPECIES: Species[] = [
     sci: "Tursiops truncatus",
     fact: "Se lo ve en grupos cerca de la costa, siguiendo cardúmenes.",
     depth: 6,
-    place: { x: 1.2, y: -0.34, width: 3.7, tilt: 0.04, flip: 1 },
+    place: { x: 1.4, y: -0.55, width: 4.8, tilt: 0.04, flip: 1 },
   },
   {
     id: "orca",
@@ -41,7 +41,7 @@ export const SPECIES: Species[] = [
     sci: "Orcinus orca",
     fact: "Recorre la costa rionegrina y caza cerca de las loberías.",
     depth: 10,
-    place: { x: 1.25, y: -0.25, width: 3.3, tilt: 0, flip: 1 },
+    place: { x: 1.45, y: -0.45, width: 4.3, tilt: 0, flip: 1 },
   },
   {
     id: "ballena",
@@ -50,7 +50,7 @@ export const SPECIES: Species[] = [
     sci: "Eubalaena australis",
     fact: "Llega al golfo San Matías entre el invierno y la primavera.",
     depth: 16,
-    place: { x: 1.05, y: -0.72, width: 4.8, tilt: 0, flip: 1 },
+    place: { x: 1.1, y: -0.95, width: 6.0, tilt: 0, flip: 1 },
   },
   {
     id: "tiburon",
@@ -59,6 +59,6 @@ export const SPECIES: Species[] = [
     sci: "Carcharhinus brachyurus y otros",
     fact: "El corredor monitorea sus movimientos con marcas satelitales.",
     depth: 32,
-    place: { x: 1.1, y: -1.55, width: 3.9, tilt: -0.05, flip: 1 },
+    place: { x: 1.3, y: -1.6, width: 5.0, tilt: -0.05, flip: 1 },
   },
 ];
