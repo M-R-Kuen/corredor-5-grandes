@@ -1,5 +1,4 @@
-@import "@fontsource/host-grotesk/300.css";
-@import "@fontsource/host-grotesk/400.css";
+@import "@fontsource/newsreader/400.css";
 @import "@fontsource/instrument-sans/400.css";
 @import "@fontsource/instrument-sans/500.css";
 @import "@fontsource/geist-mono/400.css";
@@ -9,7 +8,8 @@
   --ink: #2433c9;
   --coral: #ff5a45;
   --white: #ffffff;
-  --display: "Host Grotesk", system-ui, sans-serif;
+  /* El diseño usa GT Sectra (licencia paga). Newsreader es el reemplazo libre. */
+  --serif: "GT Sectra", "Newsreader", Georgia, serif;
   --sans: "Instrument Sans", system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
 }
@@ -17,10 +17,10 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: #0b2232; }
 body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 a { color: inherit; text-decoration: none; }
 
-.mono { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.mono { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; line-height: 16px; }
 
 .hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; }
 .hero.is-over { cursor: crosshair; }
@@ -28,49 +28,49 @@ a { color: inherit; text-decoration: none; }
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 
-.nav { position: absolute; top: 32px; left: 48px; right: 48px; display: flex; align-items: center; justify-content: space-between; }
-.nav .logo { font-family: var(--mono); font-size: 13px; letter-spacing: 0.12em; }
-.nav ul { display: flex; gap: 36px; list-style: none; font-size: 15px; font-weight: 500; }
-.nav ul a { opacity: 0.85; transition: opacity 0.2s; }
+/* nav */
+.nav { position: absolute; top: 18px; left: 48px; right: 48px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+.nav .logo { display: block; width: 50px; height: 51px; }
+.nav .mark {
+  display: block; width: 100%; height: 100%; background: var(--white);
+  -webkit-mask: url(/logo.png) center / contain no-repeat; mask: url(/logo.png) center / contain no-repeat;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.nav .logo:hover .mark { transform: rotate(72deg); }
+.nav ul { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 36px; list-style: none; font-size: 15px; font-weight: 500; }
+.nav ul a { opacity: 0.9; transition: opacity 0.2s; }
 .nav ul a:hover { opacity: 1; }
 
-.title { position: absolute; left: 48px; top: 17vh; max-width: 560px; }
-.title h1 { text-shadow: 0 2px 30px rgba(40, 20, 60, 0.25); font-family: var(--display); font-weight: 300; font-size: clamp(40px, 5.2vw, 76px); line-height: 0.96; letter-spacing: -0.035em; }
-.title p { margin-top: 18px; opacity: 0.75; }
-.hint { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; }
-.hint i { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+/* especie actual (chico) */
+.species { position: absolute; left: 48px; top: 120px; max-width: 320px; }
+.species .swap { display: block; animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.species .hint { display: block; margin-top: 10px; opacity: 0.55; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
 
-.card { position: absolute; left: 48px; bottom: 108px; width: min(380px, 40vw); color: var(--white); }
-.card .n { opacity: 0.7; }
-.card h2 { font-family: var(--display); font-weight: 300; font-size: clamp(30px, 3vw, 44px); letter-spacing: -0.02em; line-height: 1; margin-top: 10px; }
-.card .sci { font-style: italic; opacity: 0.75; margin-top: 6px; font-size: 15px; }
-.card .fact { margin-top: 14px; font-size: 15px; line-height: 1.45; opacity: 0.88; }
-.card .swap { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+/* título */
+.title {
+  position: absolute; left: 48px; top: 250px;
+  font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 3.9vw, 56px); line-height: 0.96; letter-spacing: -0.01em;
+  font-variant-numeric: oldstyle-nums;
+  text-shadow: 0 2px 30px rgba(20, 30, 60, 0.25);
+}
 
-.index { position: absolute; left: 48px; bottom: 40px; display: flex; gap: 8px; color: var(--white); }
-.index button { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); opacity: 0.6; transition: all 0.3s; }
-.index button:hover { opacity: 1; border-color: rgba(255, 255, 255, 0.6); }
-.index button[aria-current="true"] { opacity: 1; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.7); }
-.index button[aria-current="true"] i { background: var(--coral); }
-.index i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); }
-
-.meter { position: absolute; right: 40px; top: 0; bottom: 0; width: 70px; color: var(--white); }
-.meter .lab { position: absolute; right: 26px; transform: translateY(-50%); opacity: 0.85; white-space: nowrap; }
-.meter .sea { color: var(--white); }
+/* profundímetro */
+.meter { position: absolute; right: 48px; top: 0; bottom: 0; width: 70px; }
+.meter .lab { position: absolute; right: 36px; transform: translateY(-50%); opacity: 0.85; white-space: nowrap; font-size: 10px; }
+.meter .sea { opacity: 1; }
 .meter .tick { position: absolute; right: 0; height: 1px; background: rgba(255, 255, 255, 0.45); }
-.meter .mark { position: absolute; right: -4px; width: 26px; height: 3px; background: var(--coral); transition: top 2.2s cubic-bezier(0.6, 0, 0.2, 1); }
+.meter .mark { position: absolute; right: -4px; width: 22px; height: 7px; background: var(--coral); transform: translateY(-50%); transition: top 2.2s cubic-bezier(0.6, 0, 0.2, 1); }
 
-.scroll { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); color: var(--white); opacity: 0.8; }
+.foot { position: absolute; left: 48px; bottom: 26px; opacity: 0.7; }
+.scroll { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); }
 
 @media (max-width: 860px) {
-  .nav { left: 20px; right: 20px; top: 20px; }
+  .nav { left: 20px; right: 20px; top: 14px; }
   .nav ul { display: none; }
-  .title { left: 20px; right: 20px; top: 84px; }
-  .card { left: 20px; right: 20px; width: auto; bottom: 96px; }
-  .card .fact { display: none; }
-  .index { left: 20px; right: 20px; bottom: 24px; overflow-x: auto; }
-  .index button span { display: none; }
-  .meter, .scroll { display: none; }
+  .species { left: 20px; top: 84px; }
+  .title { left: 20px; right: 20px; top: 170px; }
+  .meter { display: none; }
+  .foot { left: 20px; }
+  .scroll { display: none; }
 }

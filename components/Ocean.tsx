@@ -4,18 +4,16 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { SPECIES } from "@/lib/species";
 import { SHAPES } from "@/lib/shapes";
-import { bubbleFrag, bubbleVert, particleFrag, particleVert, snowFrag, snowVert, waterFrag, waterVert } from "@/lib/shaders";
+import { particleFrag, particleVert, snowFrag, snowVert, waterFrag, waterVert } from "@/lib/shaders";
 
 /* Escena WebGL del hero:
    - fondo: superficie del mar animada, cielo, cáusticas, rayos de luz
    - partículas: el animal actual; al pasar el mouse se desarma y se rearma
      como la especie siguiente (5 en loop)
-   - burbujas: ambiente + ráfaga cuando cambia el animal */
+   - título "Cinco Grandes" bajo el agua, desenfocado y ondulando, detrás del animal */
 
 const WL = 0.56; // nivel del mar en la pantalla (0 abajo, 1 arriba)
 const MORPH_S = 2.4;
-const N_AMBIENT = 9;
-const N_BURST = 26;
 // proporciones (ancho, alto) de cada nube normalizada, en el orden de SPECIES
 const SHAPE = SHAPES;
 
@@ -61,62 +59,47 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
     water.renderOrder = -1;
     scene.add(water);
 
-    // ── burbujas
-    const nb = N_AMBIENT + N_BURST;
-    const bSeed = new Float32Array(nb * 4);
-    const bBurst = new Float32Array(nb);
-    for (let i = 0; i < nb; i++) {
-      const burst = i >= N_AMBIENT;
-      bBurst[i] = burst ? 1 : 0;
-      const r = Math.random();
-      bSeed[i * 4 + 0] = Math.random();
-      bSeed[i * 4 + 1] = burst ? Math.random() : 0.06 + Math.random() * 0.1;
-      bSeed[i * 4 + 2] = burst ? 8 + r * r * 26 : 26 + r * r * 100;
-      bSeed[i * 4 + 3] = Math.random();
-    }
-    const bGeo = new THREE.BufferGeometry();
-    bGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nb * 3), 3));
-    bGeo.setAttribute("aSeed", new THREE.BufferAttribute(bSeed, 4));
-    bGeo.setAttribute("aBurst", new THREE.BufferAttribute(bBurst, 1));
-    const bubbleMat = new THREE.ShaderMaterial({
-      vertexShader: bubbleVert,
-      fragmentShader: bubbleFrag,
-      uniforms: {
-        ...common,
-        uPixelRatio: { value: dpr },
-        uBottom: { value: -visH / 2 - 0.3 },
-        uTop: { value: (WL - 0.5) * visH + 0.3 },
-        uHalfW: { value: 6 },
-        uBurstT: { value: -100 },
-        uBurstBox: { value: new THREE.Vector4(0, 0, 1, 1) },
-      },
+    // ── título bajo el agua (canvas → textura), entre el agua y el animal
+    const tCanvas = document.createElement("canvas");
+    const tTex = new THREE.CanvasTexture(tCanvas);
+    const titleMat = new THREE.ShaderMaterial({
+      vertexShader: waterVert,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform float uTime;
+        void main(){
+          vec2 uv = vUv;
+          uv.x += 0.0025 * sin(uv.y * 38.0 + uTime * 1.3);
+          uv.y += 0.0018 * sin(uv.x * 22.0 - uTime * 0.9);
+          gl_FragColor = texture2D(uTex, uv);
+        }`,
+      uniforms: { uTex: { value: tTex }, uTime: common.uTime },
       transparent: true,
+      depthTest: false,
       depthWrite: false,
     });
-    const bubbles = new THREE.Points(bGeo, bubbleMat);
-    bubbles.frustumCulled = false;
-    // las burbujas refractan la escena: primero se renderiza todo a una textura
-    // y después se dibujan encima leyendo esa textura
-    const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4 });
-    const front = new THREE.Scene();
-    const copy = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
-        vertexShader: waterVert,
-        fragmentShader: `varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, vUv); }`,
-        uniforms: { t: { value: rt.texture } },
-        depthTest: false,
-        depthWrite: false,
-      }),
-    );
-    copy.frustumCulled = false;
-    copy.renderOrder = -1;
-    front.add(copy);
-    bubbleMat.uniforms.uScene = { value: rt.texture };
-    bubbleMat.uniforms.uRes = { value: new THREE.Vector2(1, 1) };
-    front.add(bubbles);
+    const titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), titleMat);
+    titleMesh.frustumCulled = false;
+    titleMesh.renderOrder = 0;
+    scene.add(titleMesh);
+    const drawTitle = (w: number, h: number) => {
+      tCanvas.width = Math.round(w * dpr);
+      tCanvas.height = Math.round(h * dpr);
+      const ctx = tCanvas.getContext("2d")!;
+      ctx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+      const size = Math.min(w * 0.138, h * 0.25) * dpr;
+      ctx.font = `400 ${size}px Newsreader, Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.filter = `blur(${Math.round(6 * dpr)}px)`;
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.fillText("Cinco Grandes", tCanvas.width / 2, tCanvas.height * 0.93);
+      tTex.needsUpdate = true;
+    };
 
-    // ── nieve marina y cardumen lejano
+    // ── nieve marina (mínima)
     const seedGeo = (n: number, fn: (i: number) => number[]) => {
       const g = new THREE.BufferGeometry();
       const a = new Float32Array(n * 4);
@@ -125,7 +108,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       g.setAttribute("aSeed", new THREE.BufferAttribute(a, 4));
       return g;
     };
-    const snowGeo = seedGeo(700, () => [Math.random(), Math.random(), Math.random() ** 2, Math.random()]);
+    const snowGeo = seedGeo(260, () => [Math.random(), Math.random(), Math.random() ** 2, Math.random()]);
     const snowMat = new THREE.ShaderMaterial({
       vertexShader: snowVert,
       fragmentShader: snowFrag,
@@ -196,9 +179,6 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       next = to;
       setPair(cur, next);
       morphT = 0;
-      const b = box(cur);
-      bubbleMat.uniforms.uBurstT.value = clock.elapsedTime;
-      bubbleMat.uniforms.uBurstBox.value.set(b.cx, b.cy, b.hw * 1.6, b.hh * 1.4);
       cbs.current.onChange(next);
     };
     apiRef.current = { goTo: (i: number) => startMorph(i) };
@@ -271,20 +251,20 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       const h = el.clientHeight;
       aspect = w / h;
       renderer.setSize(w, h, false);
-      rt.setSize(Math.round(w * dpr), Math.round(h * dpr));
-      bubbleMat.uniforms.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr));
+      drawTitle(w, h);
       renderer.domElement.style.width = w + "px";
       renderer.domElement.style.height = h + "px";
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       common.uAspect.value = aspect;
-      bubbleMat.uniforms.uHalfW.value = (visH * aspect) / 2 + 0.5;
       snowMat.uniforms.uBox.value.x = (visH * aspect) / 2 + 2;
       if (particles) setPair(morphT >= 0 ? cur : cur, morphT >= 0 ? next : cur);
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
+    // redibujar el título cuando cargue la tipografía
+    document.fonts?.load(`400 100px Newsreader`).then(() => drawTitle(el.clientWidth, el.clientHeight));
 
     // ── loop
     const clock = new THREE.Clock();
@@ -351,10 +331,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
         }
       }
 
-      renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
-      renderer.render(front, camera);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -366,12 +343,11 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       document.removeEventListener("pointerleave", onLeave);
       renderer.domElement.removeEventListener("pointerdown", onTap);
       pGeo.dispose();
-      bGeo.dispose();
       snowGeo.dispose();
       snowMat.dispose();
       pMat.dispose();
-      bubbleMat.dispose();
-      rt.dispose();
+      titleMat.dispose();
+      tTex.dispose();
       waterMat.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
