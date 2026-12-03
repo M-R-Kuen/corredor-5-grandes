@@ -14,8 +14,8 @@ import { bubbleFrag, bubbleVert, particleFrag, particleVert, snowFrag, snowVert,
 
 const WL = 0.56; // nivel del mar en la pantalla (0 abajo, 1 arriba)
 const MORPH_S = 2.4;
-const N_AMBIENT = 70;
-const N_BURST = 90;
+const N_AMBIENT = 9;
+const N_BURST = 26;
 // proporciones (ancho, alto) de cada nube normalizada, en el orden de SPECIES
 const SHAPE = SHAPES;
 
@@ -70,8 +70,8 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       bBurst[i] = burst ? 1 : 0;
       const r = Math.random();
       bSeed[i * 4 + 0] = Math.random();
-      bSeed[i * 4 + 1] = burst ? Math.random() : 0.12 + Math.random() * 0.38;
-      bSeed[i * 4 + 2] = burst ? 3 + r * r * 10 : Math.random() < 0.04 ? 30 + Math.random() * 50 : 3 + r * r * r * 14;
+      bSeed[i * 4 + 1] = burst ? Math.random() : 0.06 + Math.random() * 0.1;
+      bSeed[i * 4 + 2] = burst ? 8 + r * r * 26 : 26 + r * r * 100;
       bSeed[i * 4 + 3] = Math.random();
     }
     const bGeo = new THREE.BufferGeometry();
@@ -95,8 +95,26 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
     });
     const bubbles = new THREE.Points(bGeo, bubbleMat);
     bubbles.frustumCulled = false;
-    bubbles.renderOrder = 3;
-    scene.add(bubbles);
+    // las burbujas refractan la escena: primero se renderiza todo a una textura
+    // y después se dibujan encima leyendo esa textura
+    const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4 });
+    const front = new THREE.Scene();
+    const copy = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        vertexShader: waterVert,
+        fragmentShader: `varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, vUv); }`,
+        uniforms: { t: { value: rt.texture } },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    copy.frustumCulled = false;
+    copy.renderOrder = -1;
+    front.add(copy);
+    bubbleMat.uniforms.uScene = { value: rt.texture };
+    bubbleMat.uniforms.uRes = { value: new THREE.Vector2(1, 1) };
+    front.add(bubbles);
 
     // ── nieve marina y cardumen lejano
     const seedGeo = (n: number, fn: (i: number) => number[]) => {
@@ -253,6 +271,8 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       const h = el.clientHeight;
       aspect = w / h;
       renderer.setSize(w, h, false);
+      rt.setSize(Math.round(w * dpr), Math.round(h * dpr));
+      bubbleMat.uniforms.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr));
       renderer.domElement.style.width = w + "px";
       renderer.domElement.style.height = h + "px";
       camera.aspect = aspect;
@@ -331,7 +351,10 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
         }
       }
 
+      renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(front, camera);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -348,6 +371,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       snowMat.dispose();
       pMat.dispose();
       bubbleMat.dispose();
+      rt.dispose();
       waterMat.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);

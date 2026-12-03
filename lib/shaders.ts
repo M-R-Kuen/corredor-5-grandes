@@ -234,69 +234,108 @@ void main(){
 `;
 
 export const bubbleVert = /* glsl */ `
-attribute vec4 aSeed;   // x0, velocidad, tamaño, fase
+attribute vec4 aSeed;   // x0, velocidad, tamaño (px), fase
+attribute float aBurst; // 1 = burbuja de la ráfaga al cambiar de animal
 uniform float uTime;
 uniform float uPixelRatio;
 uniform float uBottom;
 uniform float uTop;
 uniform float uHalfW;
-// ráfaga que sale del animal cuando cambia
-attribute float aBurst; // 1 = burbuja de ráfaga
 uniform float uBurstT;
 uniform vec4 uBurstBox; // cx, cy, w, h
 varying float vAbove;
 varying float vAlpha;
 varying float vBlur;
+varying float vWob;
+varying float vRad;
 ${SURF}
 void main(){
   vec3 p;
   float alpha = 1.0;
+  float t = uTime;
   if (aBurst > 0.5) {
-    float age = uTime - uBurstT - aSeed.w * 0.9;
-    if (age < 0.0 || age > 3.2) { alpha = 0.0; age = 0.0; }
-    p.x = uBurstBox.x + (aSeed.x - 0.5) * uBurstBox.z + 0.06 * sin(age * 5.0 + aSeed.w * 30.0);
-    p.y = uBurstBox.y + (aSeed.y - 0.5) * uBurstBox.w + age * (0.5 + aSeed.y * 0.8);
-    p.z = 0.4;
-    alpha *= 1.0 - smoothstep(2.2, 3.2, age);
+    float age = t - uBurstT - aSeed.w * 1.2;
+    if (age < 0.0 || age > 4.0) { alpha = 0.0; age = 0.0; }
+    p.x = uBurstBox.x + (aSeed.x - 0.5) * uBurstBox.z + 0.08 * sin(age * 2.2 + aSeed.w * 30.0);
+    p.y = uBurstBox.y + (aSeed.y - 0.5) * uBurstBox.w + age * (0.35 + aSeed.y * 0.45);
+    p.z = 0.8;
+    alpha *= smoothstep(0.0, 0.4, age) * (1.0 - smoothstep(3.0, 4.0, age));
   } else {
     float range = uTop - uBottom;
-    float y = mod(aSeed.w * range + uTime * aSeed.y, range);
-    float big = step(26.0, aSeed.z);
-    p.x = mix((aSeed.x * 2.0 - 1.0) * uHalfW, aSeed.x * uHalfW, big) + 0.05 * sin(uTime * 1.7 + aSeed.w * 40.0);
+    float y = mod(aSeed.w * range + t * aSeed.y, range);
+    p.x = (aSeed.x * 2.0 - 1.0) * uHalfW + 0.12 * sin(t * 0.6 + aSeed.w * 40.0);
     p.y = uBottom + y;
-    p.z = 0.6 + aSeed.w + (aSeed.z > 26.0 ? 2.2 : 0.0);
+    p.z = 1.0 + aSeed.w * 3.0;           // algunas muy cerca de cámara
+    alpha *= smoothstep(0.0, 0.08, y / range);
   }
-  vBlur = smoothstep(16.0, 60.0, aSeed.z);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   vec2 sUv = (gl_Position.xy / gl_Position.w) * 0.5 + 0.5;
+  // se desvanece al llegar a la superficie
   float h = surf(sUv.x * uAspect, uTime);
   vAbove = step(h, sUv.y);
+  alpha *= smoothstep(0.0, 0.05, h - sUv.y);
   vAlpha = alpha;
+  // más cerca = más grande y más desenfocada (profundidad de campo)
+  float near = clamp((p.z - 1.0) / 3.0, 0.0, 1.0);
+  vBlur = aBurst > 0.5 ? 0.0 : near * near;
+  vWob = sin(t * 3.0 + aSeed.w * 50.0);
   gl_PointSize = aSeed.z * uPixelRatio * (10.0 / -mv.z);
+  vRad = gl_PointSize * 0.5;
 }
 `;
 
 export const bubbleFrag = /* glsl */ `
 precision highp float;
+uniform sampler2D uScene;   // la escena ya renderizada (para la refracción)
+uniform vec2 uRes;
 varying float vAbove;
 varying float vAlpha;
 varying float vBlur;
+varying float vWob;
+varying float vRad;
+vec3 sceneAt(vec2 uv, float blur){
+  if (blur < 0.01) return texture2D(uScene, uv).rgb;
+  vec3 c = vec3(0.0);
+  float r = blur * 0.012;
+  for (int i = 0; i < 8; i++){
+    float a = float(i) * 0.785398;
+    c += texture2D(uScene, uv + vec2(cos(a), sin(a)) * r).rgb;
+  }
+  return c / 8.0;
+}
 void main(){
-  if (vAbove > 0.5 || vAlpha <= 0.0) discard;
+  if (vAbove > 0.5 || vAlpha <= 0.001) discard;
   vec2 c = gl_PointCoord - 0.5;
-  c.y *= -1.0;
-  float d = length(c) * 2.0;           // 0 centro, 1 borde
-  float edge = mix(0.04, 0.22, vBlur);  // las grandes (cerca) van desenfocadas
-  float mask = 1.0 - smoothstep(1.0 - edge, 1.0, d);
+  c.y = -c.y;
+  // leve deformación, como una burbuja real
+  c.x *= 1.0 + 0.05 * vWob;
+  c.y *= 1.0 - 0.05 * vWob;
+  float r = length(c) * 2.0;
+  float edge = mix(0.03, 0.35, vBlur);
+  float mask = 1.0 - smoothstep(1.0 - edge, 1.0, r);
   if (mask <= 0.0) discard;
-  // esfera de vidrio: borde fresnel, cuerpo apenas teñido, reflejo y cáustica interna
-  float fres = pow(smoothstep(0.35, 1.0, d), 3.0);
-  vec3 body = vec3(0.35, 0.62, 0.95);
-  float spec = smoothstep(0.32, 0.0, length(c - vec2(-0.18, 0.2))) ;
-  float crescent = smoothstep(0.5, 0.95, d) * smoothstep(0.0, 0.5, -c.y - c.x * 0.3 + 0.1);
-  vec3 col = body * 0.25 + vec3(0.85, 0.95, 1.0) * (fres * 0.9 + spec * 1.2 + crescent * 0.6);
-  float a = (0.10 + fres * 0.7 + spec * 0.9 + crescent * 0.35) * mask * vAlpha * mix(1.0, 0.65, vBlur);
+
+  // normal de la esfera
+  vec3 n = vec3(c * 2.0, sqrt(max(0.0, 1.0 - r * r)));
+  // refracción: la burbuja muestra la escena de atrás, invertida y comprimida
+  vec2 suv = gl_FragCoord.xy / uRes;
+  vec2 off = -n.xy * (vRad / uRes) * 0.9;
+  vec3 refr = sceneAt(suv + off, vBlur) * 1.06 + vec3(0.015, 0.03, 0.05);
+
+  float fres = pow(1.0 - n.z, 2.5);
+  float rim = smoothstep(0.80, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));
+  // reflejo de la superficie arriba (franja clara) y brillo puntual suave
+  float topRim = smoothstep(0.1, 0.9, n.y) * fres;
+  float spec = pow(max(dot(normalize(n), normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 40.0);
+  float spec2 = smoothstep(0.16, 0.0, length(c - vec2(0.22, -0.26))) * 0.35;
+  // luz concentrada abajo adentro (cáustica)
+  float caus = smoothstep(0.5, 0.0, length(vec2(c.x * 1.3, c.y + 0.24))) * 0.22;
+
+  vec3 col = refr;
+  col = mix(col, vec3(0.80, 0.90, 1.0), fres * 0.45);
+  col += vec3(0.92, 0.98, 1.0) * (rim * 0.55 + topRim * 0.6 + spec * 1.1 + spec2 + caus);
+  float a = mask * vAlpha * mix(1.0, 0.75, vBlur);
   gl_FragColor = vec4(col, a);
 }
 `;
