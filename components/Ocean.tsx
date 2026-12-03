@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { SPECIES } from "@/lib/species";
 import { SHAPES } from "@/lib/shapes";
-import { bubbleFrag, bubbleVert, fishFrag, fishVert, particleFrag, particleVert, snowFrag, snowVert, waterFrag, waterVert } from "@/lib/shaders";
+import { bubbleFrag, bubbleVert, particleFrag, particleVert, snowFrag, snowVert, waterFrag, waterVert } from "@/lib/shaders";
 
 /* Escena WebGL del hero:
    - fondo: superficie del mar animada, cielo, cáusticas, rayos de luz
@@ -119,18 +119,6 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
     snow.frustumCulled = false;
     snow.renderOrder = 1;
     scene.add(snow);
-    const fishGeo = seedGeo(140, (i) => [Math.random(), Math.random(), Math.random(), i % 3 === 0 ? 1 : 0]);
-    const fishMat = new THREE.ShaderMaterial({
-      vertexShader: fishVert,
-      fragmentShader: fishFrag,
-      uniforms: { ...common, uPixelRatio: { value: dpr }, uBox: { value: new THREE.Vector3(9, -2.1, 1.6) } },
-      transparent: true,
-      depthWrite: false,
-    });
-    const fish = new THREE.Points(fishGeo, fishMat);
-    fish.frustumCulled = false;
-    fish.renderOrder = 0;
-    scene.add(fish);
 
     // ── partículas de las especies
     let N = 0;
@@ -150,7 +138,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
         uRepel: { value: 0 },
         uSize: { value: 2.6 },
         uPixelRatio: { value: dpr },
-        uInk: { value: new THREE.Color("#2433C9") },
+        uInk: { value: new THREE.Color("#10204A") },
       },
       transparent: true,
       depthWrite: false,
@@ -272,7 +260,6 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       common.uAspect.value = aspect;
       bubbleMat.uniforms.uHalfW.value = (visH * aspect) / 2 + 0.5;
       snowMat.uniforms.uBox.value.x = (visH * aspect) / 2 + 2;
-      fishMat.uniforms.uBox.value.x = (visH * aspect) / 2 + 3;
       if (particles) setPair(morphT >= 0 ? cur : cur, morphT >= 0 ? next : cur);
     };
     const ro = new ResizeObserver(resize);
@@ -358,9 +345,7 @@ export default function Ocean({ onChange, onHover, apiRef }: Props) {
       pGeo.dispose();
       bGeo.dispose();
       snowGeo.dispose();
-      fishGeo.dispose();
       snowMat.dispose();
-      fishMat.dispose();
       pMat.dispose();
       bubbleMat.dispose();
       waterMat.dispose();

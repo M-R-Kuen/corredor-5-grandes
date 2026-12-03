@@ -7,6 +7,7 @@ uniform float uWL;      // nivel del mar (0 = abajo, 1 = arriba de la pantalla)
 uniform float uAspect;
 float surf(float x, float t){
   return uWL
+    - 0.022*(x/uAspect - 0.5)          // leve inclinación de cámara (como Convex)
     + 0.0105*sin(x*4.6 + t*0.85)
     + 0.0060*sin(x*10.5 - t*1.35 + 1.3)
     + 0.0032*sin(x*22.0 + t*2.2)
@@ -43,64 +44,94 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
 float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<4;i++){ v+=a*vnoise(p); p*=2.03; a*=0.5; } return v; }
 
+// cielo de día, frío (también se usa para el reflejo en la superficie)
+const float HZ = 0.80; // horizonte (uv.y)
+vec3 sky(float x, float y, float t){
+  float k = clamp((y - HZ) / (1.0 - HZ), 0.0, 1.0);
+  vec3 c = mix(vec3(0.82, 0.88, 0.93), vec3(0.55, 0.70, 0.86), smoothstep(0.0, 0.5, k));
+  c = mix(c, vec3(0.30, 0.47, 0.70), smoothstep(0.45, 1.0, k));
+  vec2 cp = vec2(x * 1.4 + t * 0.006, y * 7.0);
+  float n = fbm(cp * 1.6) * 0.7 + fbm(cp * 4.0 + 7.0) * 0.3;
+  float cl = smoothstep(0.45, 0.75, n);
+  vec3 cloud = mix(vec3(0.95, 0.97, 1.0), vec3(0.62, 0.70, 0.80), smoothstep(0.65, 0.85, n) * k);
+  c = mix(c, cloud, cl * 0.75);
+  // resplandor del sol (sin disco)
+  float sd = length(vec2(x - uAspect * 0.66, y - HZ - 0.06));
+  c += vec3(1.0, 0.97, 0.9) * exp(-sd * 7.0) * 0.35;
+  return c;
+}
+
 void main(){
   vec2 uv = vUv;
   float x = uv.x * uAspect;
   float h = surf(x, uTime);
   vec3 col;
 
-  if (uv.y > h) {
-    // ── aire: cielo claro y una franja vidriosa de la superficie vista de canto
-    float k = (uv.y - h) / max(1.0 - h, 0.001);
-    col = mix(vec3(0.86, 0.90, 0.93), vec3(0.965, 0.957, 0.94), smoothstep(0.0, 0.75, k));
-    float band = 1.0 - smoothstep(0.0, 0.05, uv.y - h);
-    float shimmer = 0.5 + 0.5 * sin(x * 38.0 + uTime * 1.6 + 3.0 * sin(x * 7.0 - uTime * 0.7));
-    vec3 surfCol = mix(vec3(0.55, 0.69, 0.78), vec3(0.88, 0.94, 0.97), shimmer * shimmer);
-    col = mix(col, surfCol, band * band * 0.9);
+  if (uv.y > HZ) {
+    // ── cielo
+    col = sky(x, uv.y, uTime);
+  } else if (uv.y > h) {
+    // ── superficie del mar vista en perspectiva hasta el horizonte (reflejos del cielo)
+    float v = clamp((HZ - uv.y) / max(HZ - h, 0.001), 0.0, 1.0); // 0 horizonte → 1 cerca
+    float dist = 1.0 / (v * 1.6 + 0.04);
+    vec2 wp = vec2((x - uAspect * 0.5) * dist, dist);
+    float n1 = fbm(vec2(wp.x * 0.9 + uTime * 0.05, wp.y * 2.6 - uTime * 0.25));
+    float n2 = fbm(vec2(wp.x * 2.3 - uTime * 0.08, wp.y * 6.0 + uTime * 0.4));
+    float wave = n1 * 0.65 + n2 * 0.35;
+    // reflejo: el cielo cerca del horizonte, más alto en las crestas
+    float ry = HZ + 0.01 + (1.0 - v) * 0.05 + wave * 0.12 * (0.4 + v);
+    vec3 refl = sky(x + (wave - 0.5) * 0.15, ry, uTime);
+    vec3 trough = vec3(0.16, 0.30, 0.48);
+    col = mix(refl, trough, smoothstep(0.42, 0.25, wave) * (0.35 + 0.5 * v));
+    // camino de luz del sol
+    float sx = x - uAspect * 0.66;
+    float path = exp(-pow(sx / (0.025 + 0.32 * v), 2.0));
+    col += vec3(1.0, 0.98, 0.94) * path * pow(smoothstep(0.45, 0.85, n2), 2.0) * 1.1;
+    // bruma en el horizonte
+    col = mix(col, sky(x, HZ + 0.01, uTime), (1.0 - smoothstep(0.0, 0.18, v)) * 0.6);
+    // cerca de la cámara, la superficie se ve gruesa y vidriosa
+    col *= 0.9 + 0.2 * smoothstep(0.75, 1.0, v) * (wave - 0.3);
   } else {
-    // ── bajo el agua (paleta y luz estilo Convex: cobalto, bruma, rayos suaves)
-    float d = clamp((h - uv.y) / h, 0.0, 1.0); // 0 en la superficie, 1 al fondo
-    vec3 top  = vec3(0.30, 0.62, 0.90);
-    vec3 mid  = vec3(0.09, 0.32, 0.70);
-    vec3 deep = vec3(0.02, 0.07, 0.24);
-    col = mix(top, mid, smoothstep(0.0, 0.42, d));
-    col = mix(col, deep, smoothstep(0.32, 1.0, d));
+    // ── bajo el agua: azul profundo, bruma y luz muy suave (Convex)
+    float d = clamp((h - uv.y) / h, 0.0, 1.0);
+    vec3 top  = vec3(0.07, 0.20, 0.47);
+    vec3 mid  = vec3(0.04, 0.13, 0.36);
+    vec3 deep = vec3(0.015, 0.05, 0.18);
+    col = mix(top, mid, smoothstep(0.0, 0.5, d));
+    col = mix(col, deep, smoothstep(0.4, 1.0, d));
 
-    // bruma que se mueve lento (fbm)
-    vec2 hp = vec2(x * 1.6 + uTime * 0.02, uv.y * 2.2 - uTime * 0.015);
+    vec2 hp = vec2(x * 1.3 + uTime * 0.015, uv.y * 1.8 - uTime * 0.01);
     float haze = fbm(hp * 2.0);
-    col += vec3(0.20, 0.42, 0.75) * (haze - 0.45) * 0.34 * (1.0 - d * 0.6);
+    col += vec3(0.12, 0.25, 0.55) * (haze - 0.45) * 0.30;
 
-    // cáusticas cerca de la superficie
+    // rayos tenues
+    float ang = (x - uAspect * 0.62) + (h - uv.y) * 0.5;
+    float rn = fbm(vec2(ang * 3.0, uTime * 0.05));
+    float rays = pow(0.5 + 0.5 * sin(ang * 6.0 + rn * 2.5 + uTime * 0.12), 6.0);
+    rays *= (1.0 - smoothstep(0.0, 0.7, d)) * 0.10;
+    col += vec3(0.55, 0.70, 1.0) * rays;
+
+    // cáusticas apenas, pegadas a la superficie
     vec2 cp = vec2(x, uv.y) * 4.6 + (uMouse - 0.5) * 0.15;
     float cs = caustic(mod(cp * 6.2831, 6.2831) - 250.0, uTime * 0.38);
-    col += vec3(0.70, 0.90, 1.0) * cs * 0.16 * (1.0 - smoothstep(0.0, 0.42, d));
+    col += vec3(0.6, 0.75, 1.0) * cs * 0.06 * (1.0 - smoothstep(0.0, 0.25, d));
 
-    // rayos volumétricos desde arriba a la derecha, anchos y suaves
-    float ang = (x - uAspect * 0.78) + (h - uv.y) * 0.55;
-    float n = fbm(vec2(ang * 3.0, uTime * 0.06));
-    float rays = pow(0.5 + 0.5 * sin(ang * 6.0 + n * 2.5 + uTime * 0.15), 5.0);
-    rays += 0.6 * pow(0.5 + 0.5 * sin(ang * 11.0 - uTime * 0.22 + 1.7 + n * 3.0), 7.0);
-    rays *= (1.0 - smoothstep(0.0, 0.9, d)) * smoothstep(-0.4, 0.6, uv.x) * 0.32;
-    col += vec3(0.78, 0.92, 1.0) * rays;
-
-    // ventana de Snell: brillo bajo la superficie
-    col += vec3(0.55, 0.80, 1.0) * pow(1.0 - d, 6.0) * 0.25;
-
-    // cara inferior de la superficie: banda plateada (reflexión total)
-    float mir = 1.0 - smoothstep(0.0, 0.03, h - uv.y);
-    float mirWave = 0.5 + 0.5 * sin(x * 60.0 - uTime * 2.4 + sin(x * 13.0) * 2.0);
-    col = mix(col, vec3(0.66, 0.84, 0.92) + 0.12 * mirWave, mir * 0.6);
+    // cara inferior de la superficie: refleja el atardecer (franja naranja) y se oscurece
+    float under = h - uv.y;
+    float glow = exp(-under * 70.0);
+    col = mix(col, vec3(0.55, 0.72, 0.92), glow * 0.55);
+    col *= 1.0 - 0.35 * exp(-under * 400.0);
   }
 
-  // línea de la superficie
-  float line = 1.0 - smoothstep(0.0, 0.0022, abs(uv.y - h));
-  col += vec3(1.0) * line * 0.85;
+  // línea de la superficie: oscura y fina con brillo cálido
+  float ad = abs(uv.y - h);
+  col = mix(col, vec3(0.05, 0.09, 0.18), (1.0 - smoothstep(0.0, 0.0025, ad)) * 0.7);
+  col += vec3(0.8, 0.9, 1.0) * (1.0 - smoothstep(0.0025, 0.006, ad)) * step(uv.y, h) * 0.25;
 
   // viñeta + grano
   vec2 q = uv - 0.5;
-  col *= 1.0 - 0.42 * dot(q * vec2(1.0, 1.25), q * vec2(1.0, 1.25)) * 1.8;
-  col += (hash(uv * 900.0 + uTime) - 0.5) * 0.025;
+  col *= 1.0 - 0.38 * dot(q * vec2(1.0, 1.2), q * vec2(1.0, 1.2)) * 1.8;
+  col += (hash(uv * 900.0 + uTime) - 0.5) * 0.022;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -303,52 +334,5 @@ void main(){
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   gl_FragColor = vec4(vec3(0.85, 0.94, 1.0), smoothstep(0.5, 0.0, d) * vA);
-}
-`;
-
-// cardumen lejano: siluetas de peces dibujadas en el sprite
-export const fishVert = /* glsl */ `
-attribute vec4 aSeed;
-uniform float uTime;
-uniform float uPixelRatio;
-uniform vec3 uBox; // halfW, yCenter, yRange
-varying float vDir;
-varying float vAbove;
-varying float vTail;
-${SURF}
-void main(){
-  float dir = aSeed.w > 0.5 ? 1.0 : -1.0;
-  float speed = 0.25 + aSeed.z * 0.25;
-  float span = uBox.x * 2.0 + 2.0;
-  float x = mod(aSeed.x * span + uTime * speed * dir, span) - span * 0.5;
-  vec3 p;
-  p.x = x;
-  p.y = uBox.y + (aSeed.y - 0.5) * uBox.z + 0.12 * sin(x * 1.3 + aSeed.x * 20.0);
-  p.z = -6.0 + aSeed.z * 2.0;
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  gl_Position = projectionMatrix * mv;
-  vec2 sUv = (gl_Position.xy / gl_Position.w) * 0.5 + 0.5;
-  vAbove = step(surf(sUv.x * uAspect, uTime) - 0.02, sUv.y);
-  vDir = dir;
-  vTail = sin(uTime * 9.0 + aSeed.x * 40.0);
-  gl_PointSize = (26.0 + aSeed.z * 16.0) * uPixelRatio * (10.0 / -mv.z);
-}
-`;
-export const fishFrag = /* glsl */ `
-precision highp float;
-varying float vDir;
-varying float vAbove;
-varying float vTail;
-void main(){
-  if (vAbove > 0.5) discard;
-  vec2 c = gl_PointCoord - 0.5;
-  c.x *= vDir;
-  // cuerpo: elipse; cola: triángulo detrás
-  float body = length(vec2((c.x + 0.05) / 0.32, c.y / 0.085));
-  vec2 t = vec2(c.x - 0.3, c.y - vTail * 0.03);
-  float tail = step(0.0, t.x) * step(t.x, 0.16) * step(abs(t.y), t.x * 0.75 + 0.01);
-  float m = max(1.0 - smoothstep(0.85, 1.0, body), tail);
-  if (m <= 0.0) discard;
-  gl_FragColor = vec4(vec3(0.04, 0.12, 0.30), m * 0.55);
 }
 `;
