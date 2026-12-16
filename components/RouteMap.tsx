@@ -72,6 +72,12 @@ export default function RouteMap() {
 
   return (
     <section id="recorrido" ref={ref} className={`route ${inView ? "in" : ""} ${fit ? "fs" : "flow"}`}>
+      <header className="route-head">
+        <div className="mono dim">Recorrido 360° · Camino de la Costa</div>
+        <h2>La costa,<br />punto por punto.</h2>
+        <p>Del km 0 en Viedma al km 210 en San Antonio Este. Elegí un punto y entrá en 360°.</p>
+      </header>
+
       <div className="map-stage" ref={stage}>
         <div className="map" style={fit ? { width: fit.w, height: fit.h, left: fit.left, top: fit.top } : undefined}>
           <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label="Mapa del Camino de la Costa, de Viedma a San Antonio Este">
@@ -166,11 +172,6 @@ export default function RouteMap() {
         )}
       </div>
 
-      <header className="route-head">
-        <div className="mono dim">Recorrido 360° · Camino de la Costa</div>
-        <h2>La costa,<br />punto por punto.</h2>
-        <p>Del km 0 en Viedma al km 210 en San Antonio Este. Elegí un punto y entrá en 360°.</p>
-      </header>
 
       <aside className="route-panel mono">
         <ul className="legend">

@@ -79,17 +79,17 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ── Recorrido 360 ─────────────────────────────────────────── */
-.route { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #2c86c6; }
+.route { position: relative; overflow: hidden; background: #071733; }
 .route .dim { opacity: 0.7; }
-.map-stage { position: absolute; inset: 0; overflow: hidden; }
+.map-stage { position: relative; height: 100svh; min-height: 640px; margin-top: -60px; overflow: hidden; }
+.map-stage::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 260px; z-index: 2; pointer-events: none; background: linear-gradient(#071733, rgba(7, 23, 51, 0.6) 45%, transparent); }
 .map { position: absolute; }
 .map svg { display: block; width: 100%; height: 100%; }
-/* velo arriba para la nav y el título */
-.route::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 340px; z-index: 2; pointer-events: none; background: linear-gradient(rgba(6, 20, 46, 0.78), rgba(6, 20, 46, 0.35) 55%, transparent); }
 
-.route-head { position: absolute; z-index: 3; top: 112px; left: 48px; max-width: 520px; pointer-events: none; text-shadow: 0 1px 16px rgba(6, 20, 46, 0.5); }
+.route-head { position: relative; z-index: 3; padding: 150px 48px 0; display: grid; grid-template-columns: 1fr auto; column-gap: 48px; align-items: end; pointer-events: none; }
+.route-head > div { grid-column: 1 / -1; }
 .route-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 4.2vw, 62px); line-height: 0.95; margin-top: 12px; }
-.route-head p { font-size: 16px; line-height: 1.45; margin-top: 14px; max-width: 360px; opacity: 0.92; }
+.route-head p { font-size: 17px; line-height: 1.5; max-width: 380px; opacity: 0.85; }
 
 .map .grat line { stroke: rgba(255, 255, 255, 0.28); stroke-width: 0.8; }
 .map .coast { fill: none; stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.4s cubic-bezier(0.6, 0, 0.2, 1); }
@@ -107,7 +107,7 @@ a { color: inherit; text-decoration: none; }
 
 /* marco impreso + coordenadas */
 .map-frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-size: 10px; letter-spacing: 0.06em; color: #fff; }
-.map-frame::before { content: ""; position: absolute; inset: 22px; border: 1px solid rgba(255, 255, 255, 0.7); }
+.map-frame::before { content: ""; position: absolute; inset: 0 22px 22px; border: 1px solid rgba(255, 255, 255, 0.7); border-top: 0; -webkit-mask-image: linear-gradient(transparent 120px, #000 320px); mask-image: linear-gradient(transparent 120px, #000 320px); }
 .map-frame .tick { position: absolute; text-shadow: 0 0 6px rgba(6, 20, 46, 0.6); }
 .map-frame .tick { white-space: nowrap; }
 .map-frame .tick.l { right: 30px; transform: translateY(-120%); }
@@ -180,10 +180,11 @@ a { color: inherit; text-decoration: none; }
 
 /* mobile: mapa a lo ancho + título arriba + panel abajo */
 @media (max-width: 860px) {
-  .route { height: auto; min-height: 0; overflow: visible; background: #071733; padding: 96px 0 40px; display: flex; flex-direction: column; }
-  .route::before { display: none; }
-  .route-head { position: static; order: 0; padding: 0 20px 24px; }
-  .map-stage { position: relative; order: 1; aspect-ratio: 16 / 9; }
+  .route { padding: 96px 0 40px; display: flex; flex-direction: column; }
+  .route-head { order: 0; padding: 0 20px 24px; display: block; }
+  .route-head p { margin-top: 14px; }
+  .map-stage { order: 1; height: auto; min-height: 0; margin-top: 0; aspect-ratio: 16 / 9; }
+  .map-stage::after { display: none; }
   .map { inset: 0; }
   .route-panel { position: static; order: 2; width: auto; margin: 20px; }
   .pin .tag, .card { display: none; }
