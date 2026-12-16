@@ -130,6 +130,7 @@ lc = ramp(h, land_stops)
 lc = lc * (1 - 0.45 * valley[..., None]) + np.array([0.55, 0.62, 0.40]) * 0.45 * valley[..., None]   # valle verde
 lc = lc * (1 - salt[..., None]) + np.array([0.95, 0.94, 0.90]) * salt[..., None]
 lc *= (0.3 + 0.82 * (hs_l / flat))[..., None]
+lc = np.zeros_like(lc) + np.array([10, 21, 50], np.float32) / 255   # tierra como antes: azul noche plano
 
 img = np.where(land[..., None], lc, sea)
 # borde de costa claro (espuma) del lado del mar
@@ -148,7 +149,10 @@ fig.patch.set_alpha(0)
 dsm = ndimage.gaussian_filter(np.where(land, -2, d), 3)
 ax.contour(dsm, levels=LV[1:], colors='white', linewidths=1.3, alpha=0.45, linestyles='dashed')
 hsm = ndimage.gaussian_filter(h, 4)
-ax.contour(np.where(land, hsm, np.nan), levels=np.arange(20, 260, 20), colors='#3b2f1c', linewidths=0.7, alpha=0.18)
+hl = np.where(land, ndimage.gaussian_filter(h, 2.5), np.nan)
+lv = np.linspace(np.nanpercentile(hl, 2), np.nanpercentile(hl, 99.5), 36)
+ax.contour(hl, levels=[v for i, v in enumerate(lv) if i % 5 != 4], colors='#9fb6e8', linewidths=1.1, alpha=0.32)
+ax.contour(hl, levels=[v for i, v in enumerate(lv) if i % 5 == 4], colors='#d6e2ff', linewidths=1.6, alpha=0.6)
 fig.canvas.draw()
 ov = Image.frombuffer('RGBA', fig.canvas.get_width_height(), fig.canvas.buffer_rgba()).convert('RGBA')
 im = Image.alpha_composite(im.convert('RGBA'), ov).convert('RGB')
