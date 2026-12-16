@@ -65,3 +65,25 @@ export const riverPath = smooth(pts(RIVER));
 // tierra: la costa + el borde superior del mapa
 export const landPath = coastPath + `L${-20} ${VIEW.h + 20}L${-20} ${-20}L${VIEW.w + 20} ${-20}L${VIEW.w + 20} ${project(-40.96, -62.65)[1].toFixed(1)}Z`;
 export const corredorPath = smooth(pts(CORREDOR), true);
+
+// Ruta (Camino de la Costa): Viedma → El Cóndor por el río, luego la costa
+// hasta San Antonio Este, corrida un poco tierra adentro.
+export const ROUTE: [number, number][] = (() => {
+  const a = COAST.findIndex(([la, lo]) => la === -41.05 && lo === -62.82);
+  const b = COAST.findIndex(([la, lo]) => la === -40.8 && lo === -64.73);
+  const coast = COAST.slice(a, b + 1).map(([la, lo]) => [la + 0.014, lo] as [number, number]);
+  return [VIEDMA, [-40.86, -62.945], [-40.95, -62.89], [-41.02, -62.85], ...coast];
+})();
+export const routePath = smooth(pts(ROUTE));
+
+// píxeles por km (1° de latitud ≈ 111 km)
+export const PX_PER_KM = K / 111;
+
+export const fmtLat = (v: number) => {
+  const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60);
+  return `${d}°${String(m).padStart(2, "0")}′S`;
+};
+export const fmtLon = (v: number) => {
+  const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60);
+  return `${d}°${String(m).padStart(2, "0")}′O`;
+};

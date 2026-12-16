@@ -24,7 +24,7 @@ export type Stop = {
 export const STOPS: Stop[] = [
   { id: "el-condor", label: "above", name: "El Cóndor", km: 30, lat: -41.05, lon: -62.82, kind: "pano", species: ["Delfín", "Lobo marino"] },
   { id: "el-espigon", label: "right", name: "El Espigón", km: 46, lat: -41.09, lon: -62.95, kind: "pano", species: ["Delfín"] },
-  { id: "loberia", label: "left", name: "La Lobería", km: 60, lat: -41.14, lon: -63.07, kind: "video", species: ["Lobo marino", "Orca"] },
+  { id: "loberia", label: "above", name: "La Lobería", km: 60, lat: -41.14, lon: -63.07, kind: "video", species: ["Lobo marino", "Orca"] },
   { id: "punta-bermeja", label: "below", name: "Punta Bermeja", km: 63, lat: -41.165, lon: -63.12, kind: "video", species: ["Lobo marino", "Orca"] },
   { id: "bahia-creek", label: "below", name: "Bahía Creek", km: 130, lat: -41.1, lon: -63.91, kind: "pano", soon: true, species: ["Tiburón"] },
   { id: "caleta-loros", label: "right", name: "Caleta de los Loros", km: 145, lat: -41.02, lon: -64.08, kind: "pano", soon: true, species: ["Delfín", "Tiburón"] },

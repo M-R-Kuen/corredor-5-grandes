@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { STOPS, type Stop } from "@/lib/stops";
-import { VIEW, coastPath, corredorPath, landPath, project, riverPath, VIEDMA } from "@/lib/geo";
+import { VIEW, PX_PER_KM, coastPath, corredorPath, fmtLat, fmtLon, project, riverPath, routePath, VIEDMA } from "@/lib/geo";
 
 const Viewer360 = dynamic(() => import("./Viewer360"), { ssr: false });
 
@@ -11,7 +11,9 @@ const Viewer360 = dynamic(() => import("./Viewer360"), { ssr: false });
    Costa. Cada punto abre su panorámica o video 360 (o el tour de 3DVista).
    La ruta se dibuja sola cuando la sección entra en pantalla. */
 
-const CONTOURS = [12, 26, 44, 66, 94, 128, 170];
+const LATS = [-40.75, -41, -41.25];
+const LONS = [-65, -64.5, -64, -63.5, -63];
+const num = (i: number) => String(i + 1).padStart(2, "0");
 
 export default function RouteMap() {
   const ref = useRef<HTMLElement>(null);
@@ -57,6 +59,7 @@ export default function RouteMap() {
             <li><i className="lg-video" /> Video 360°</li>
             <li><i className="lg-soon" /> Próximamente</li>
             <li><i className="lg-anp" /> Área natural protegida</li>
+            <li><i className="lg-trail" /> Camino de la Costa</li>
           </ul>
         </div>
       </header>
@@ -64,55 +67,62 @@ export default function RouteMap() {
       <div className="map">
         <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label="Mapa del Camino de la Costa, de Viedma a San Antonio Este">
           <defs>
-            <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="1" fill="rgba(255,255,255,0.09)" />
-            </pattern>
             <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
               <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,90,69,0.55)" strokeWidth="1.2" />
             </pattern>
-            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1d4f9a" />
-              <stop offset="1" stopColor="#0a2456" />
-            </linearGradient>
-            <mask id="seaMask">
-              <rect x="-50" y="-50" width={VIEW.w + 100} height={VIEW.h + 100} fill="#fff" />
-              <path d={landPath} fill="#000" />
-            </mask>
-            <mask id="landMask">
-              <path d={landPath} fill="#fff" />
+            <mask id="routeDraw">
+              <path d={routePath} className="route-draw" pathLength={1} />
             </mask>
           </defs>
 
-          {/* mar con curvas batimétricas */}
-          <rect width={VIEW.w} height={VIEW.h} fill="url(#sea)" />
-          <g mask="url(#seaMask)" fill="none" stroke="#bcd6ff">
-            {CONTOURS.map((d, i) => (
-              <path key={d} d={coastPath} transform={`translate(${-d * 0.15} ${d})`} strokeOpacity={0.22 - i * 0.025} strokeWidth="1" />
-            ))}
-          </g>
+          {/* relieve + batimetría (generado: scratchpad topo/gen.py → public/map-topo.svg) */}
+          <image href="/map-topo.svg" x="0" y="0" width={VIEW.w} height={VIEW.h} />
 
-          {/* tierra */}
-          <path d={landPath} fill="#0c1a36" />
-          <path d={landPath} fill="url(#dots)" />
+          {/* retícula de coordenadas */}
+          <g className="grat">
+            {LATS.map((la) => {
+              const y = project(la, 0)[1];
+              return <g key={la}><line x1="0" x2={VIEW.w} y1={y} y2={y} /><text x="10" y={y - 6}>{fmtLat(la)}</text></g>;
+            })}
+            {LONS.map((lo) => {
+              const x = project(0, lo)[0];
+              return <g key={lo}><line y1="0" y2={VIEW.h} x1={x} x2={x} /><text x={x + 6} y="18">{fmtLon(lo)}</text></g>;
+            })}
+          </g>
 
           {/* área protegida */}
           <path d={corredorPath} className="anp" fill="url(#hatch)" />
           <path d={corredorPath} className="anp-line" fill="none" />
 
-          {/* río y ruta */}
-          <path d={riverPath} fill="none" stroke="#5f8fd6" strokeWidth="5" strokeLinecap="round" />
-          <g mask="url(#landMask)">
-            <path d={coastPath} transform="translate(2 -9)" className="road" pathLength={1} />
-          </g>
+          {/* río, costa y ruta */}
+          <path d={riverPath} fill="none" stroke="#6f9be0" strokeWidth="4" strokeLinecap="round" />
           <path d={coastPath} className="coast" pathLength={1} />
+          <path d={routePath} className="trail" mask="url(#routeDraw)" />
 
           {/* rótulos */}
-          <text x="980" y="510" className="geo">Océano Atlántico</text>
-          <text x="150" y="430" className="geo" transform="rotate(-80 150 430)">Golfo San Matías</text>
-          <text x="760" y="470" className="geo small">Corredor de los 5 Grandes</text>
-          <circle cx={vx} cy={vy} r="5" fill="#fff" />
+          <text x="770" y="505" className="geo">Océano Atlántico</text>
+          <text x="128" y="420" className="geo" transform="rotate(-80 128 420)">Golfo San Matías</text>
+          <text x="700" y="455" className="geo small">Corredor de los 5 Grandes · ANP</text>
+          <circle cx={vx} cy={vy} r="4.5" fill="#fff" />
           <text x={vx + 12} y={vy - 8} className="lbl">Viedma</text>
           <text x={vx + 12} y={vy + 8} className="km">km 0</text>
+
+          {/* norte + escala */}
+          <g className="hud-svg" transform={`translate(${VIEW.w - 70} ${VIEW.h - 120})`}>
+            <circle r="22" />
+            <path d="M0 -17 L6 4 L0 0 L-6 4Z" className="n" />
+            <text y="-28" textAnchor="middle">N</text>
+          </g>
+          <g className="hud-svg" transform={`translate(${VIEW.w - 40 - 20 * PX_PER_KM} ${VIEW.h - 34})`}>
+            {[0, 1, 2, 3].map((i) => (
+              <rect key={i} x={(i * 5 * PX_PER_KM).toFixed(1)} y="0" width={(5 * PX_PER_KM).toFixed(1)} height="5" className={i % 2 ? "b" : "w"} />
+            ))}
+            <text x="0" y="20">0</text>
+            <text x={(10 * PX_PER_KM).toFixed(1)} y="20" textAnchor="middle">10</text>
+            <text x={(20 * PX_PER_KM).toFixed(1)} y="20" textAnchor="end">20 km</text>
+          </g>
+
+          <rect x="0.5" y="0.5" width={VIEW.w - 1} height={VIEW.h - 1} className="frame" />
         </svg>
 
         {/* puntos (HTML encima del SVG para que sean accesibles) */}
@@ -120,7 +130,7 @@ export default function RouteMap() {
           <button
             key={s.id}
             className={`pin ${s.kind} ${s.soon ? "soon" : ""}`}
-            style={{ ...pct(s), transitionDelay: `${0.9 + i * 0.12}s` }}
+            style={{ ...pct(s), transitionDelay: `${1.2 + i * 0.12}s` }}
             onMouseEnter={() => setHover(s)}
             onMouseLeave={() => setHover((h) => (h?.id === s.id ? null : h))}
             onFocus={() => setHover(s)}
@@ -129,7 +139,7 @@ export default function RouteMap() {
             aria-label={`${s.name}, km ${s.km}${s.soon ? ", próximamente" : `, ver ${s.kind === "video" ? "video" : "panorama"} 360`}`}
             disabled={s.soon}
           >
-            <span className="dot">{s.kind === "video" && !s.soon ? <svg viewBox="0 0 10 10"><path d="M3 2l5 3-5 3z" /></svg> : null}</span>
+            <span className="dot mono">{num(i)}</span>
             <span className={`tag mono ${s.label ?? "above"}`}>
               <b>{s.name}</b>
               <em>{s.soon ? "Próximamente" : `km ${s.km}`}</em>
@@ -144,8 +154,9 @@ export default function RouteMap() {
               <span className="mono">{hover.kind === "video" ? "▶ Video 360°" : "Panorama 360°"}</span>
             </div>
             <div className="body">
-              <div className="mono dim">km {hover.km}</div>
+              <div className="row mono dim"><span>N° {num(STOPS.indexOf(hover))}</span><span>km {hover.km}</span></div>
               <h3>{hover.name}</h3>
+              <div className="mono coords">{fmtLat(hover.lat)} · {fmtLon(hover.lon)}</div>
               {hover.species && <div className="chips">{hover.species.map((x) => <span key={x}>{x}</span>)}</div>}
               <div className="cta mono">Entrar en 360° →</div>
             </div>
@@ -153,16 +164,20 @@ export default function RouteMap() {
         )}
       </div>
 
-      {/* lista (mobile y teclado) */}
-      <ol className="stops">
-        {STOPS.map((s) => (
-          <li key={s.id}>
-            <button disabled={s.soon} onClick={() => enter(s)} className="mono">
-              <span>km {s.km}</span> {s.name} <em>{s.soon ? "Próximamente" : s.kind === "video" ? "Video 360°" : "Panorama 360°"}</em>
-            </button>
-          </li>
+      {/* tabla de puntos (también es la navegación en mobile) */}
+      <div className="stops-table mono" role="list">
+        <div className="th"><span>N°</span><span>Punto</span><span>Km</span><span>Tipo</span></div>
+        <div className="th"><span>N°</span><span>Punto</span><span>Km</span><span>Tipo</span></div>
+        {STOPS.map((s, i) => (
+          <button key={s.id} role="listitem" disabled={s.soon} onClick={() => enter(s)}
+            onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover(null)}
+            className={`${s.kind} ${s.soon ? "soon" : ""} ${hover?.id === s.id ? "on" : ""}`}
+            style={{ gridRow: (i % 4) + 2, gridColumn: i < 4 ? 1 : 2 }}>
+            <span>{num(i)}</span><span>{s.name}</span><span>{s.km}</span>
+            <span>{s.soon ? "Próximamente" : s.kind === "video" ? "▶ Video 360°" : "Panorama 360°"}</span>
+          </button>
         ))}
-      </ol>
+      </div>
 
       {open && (
         <div className="modal" role="dialog" aria-modal="true" aria-label={`${open.name} en 360°`}>
