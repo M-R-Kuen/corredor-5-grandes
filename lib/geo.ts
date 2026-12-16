@@ -1,10 +1,10 @@
 // Geografía esquemática de la costa de Río Negro (Viedma → golfo San Matías).
 // Coordenadas aproximadas [lat, lon]; alcanzan para un mapa ilustrado, no para navegar.
 
-export const VIEW = { w: 1400, h: 545 };
-const LON0 = -65.2;
-const LAT0 = -40.6;
-const K = VIEW.w / ((65.2 - 62.65) * Math.cos((41 * Math.PI) / 180));
+export const VIEW = { w: 1600, h: 900 };
+const LON0 = -65.3;
+const LAT0 = -40.3;
+const K = VIEW.w / ((65.3 - 62.45) * Math.cos((41 * Math.PI) / 180));
 
 export const project = (lat: number, lon: number): [number, number] => [
   (lon - LON0) * Math.cos((41 * Math.PI) / 180) * K,
@@ -13,17 +13,17 @@ export const project = (lat: number, lon: number): [number, number] => [
 
 // Costa de este a oeste (el mar queda al sur y, en el golfo, al oeste)
 export const COAST: [number, number][] = [
-  [-40.96, -62.65], [-41.0, -62.72], [-41.035, -62.8], [-41.05, -62.82], [-41.07, -62.88],
+  [-40.86, -62.4], [-40.91, -62.52], [-40.96, -62.65], [-41.0, -62.72], [-41.035, -62.8], [-41.05, -62.82], [-41.07, -62.88],
   [-41.09, -62.95], [-41.12, -63.02], [-41.14, -63.07], [-41.165, -63.12], [-41.18, -63.2],
   [-41.185, -63.28], [-41.19, -63.4], [-41.175, -63.52], [-41.16, -63.62], [-41.15, -63.72],
   [-41.12, -63.83], [-41.1, -63.91], [-41.06, -64.0], [-41.02, -64.08], [-40.99, -64.16],
   [-40.95, -64.26], [-40.9, -64.38], [-40.86, -64.52], [-40.82, -64.64], [-40.8, -64.73],
   [-40.76, -64.78], [-40.735, -64.86], [-40.73, -64.95], [-40.76, -65.01], [-40.81, -65.08],
-  [-40.9, -65.12], [-41.02, -65.13], [-41.15, -65.09], [-41.3, -65.06], [-41.5, -65.04],
+  [-40.9, -65.12], [-41.02, -65.13], [-41.15, -65.09], [-41.3, -65.06], [-41.5, -65.04], [-41.75, -65.03],
 ];
 
 export const RIVER: [number, number][] = [
-  [-40.74, -63.12], [-40.78, -63.05], [-40.81, -62.99], [-40.86, -62.93], [-40.93, -62.88],
+  [-40.2, -63.62], [-40.38, -63.45], [-40.55, -63.28], [-40.66, -63.18], [-40.74, -63.12], [-40.78, -63.05], [-40.81, -62.99], [-40.86, -62.93], [-40.93, -62.88],
   [-41.0, -62.83], [-41.035, -62.8],
 ];
 
@@ -63,7 +63,7 @@ export function smooth(p: [number, number][], closed = false): string {
 export const coastPath = smooth(pts(COAST));
 export const riverPath = smooth(pts(RIVER));
 // tierra: la costa + el borde superior del mapa
-export const landPath = coastPath + `L${-20} ${VIEW.h + 20}L${-20} ${-20}L${VIEW.w + 20} ${-20}L${VIEW.w + 20} ${project(-40.96, -62.65)[1].toFixed(1)}Z`;
+export const landPath = coastPath + `L${-20} ${VIEW.h + 20}L${-20} ${-20}L${VIEW.w + 20} ${-20}L${VIEW.w + 20} ${project(-40.86, -62.4)[1].toFixed(1)}Z`;
 export const corredorPath = smooth(pts(CORREDOR), true);
 
 // Ruta (Camino de la Costa): Viedma → El Cóndor por el río, luego la costa
