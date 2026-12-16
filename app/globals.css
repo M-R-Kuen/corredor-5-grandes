@@ -40,6 +40,9 @@ a { color: inherit; text-decoration: none; }
 .nav ul { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 36px; list-style: none; font-size: 15px; font-weight: 500; }
 .nav ul a { opacity: 0.9; transition: opacity 0.2s; }
 .nav ul a:hover { opacity: 1; }
+.nav ul a[aria-current="page"] { opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.page-nav { position: absolute; inset: 0 0 auto 0; z-index: 10; }
+.page-nav > .nav { pointer-events: auto; }
 
 /* especie actual (chico) */
 .species { position: absolute; left: 48px; top: 120px; max-width: 320px; }
@@ -73,4 +76,85 @@ a { color: inherit; text-decoration: none; }
   .meter { display: none; }
   .foot { left: 20px; }
   .scroll { display: none; }
+}
+
+/* ── Recorrido 360 ─────────────────────────────────────────── */
+.route { position: relative; min-height: 100svh; background: linear-gradient(#06142e, #071733 30%, #071733); padding: 150px 48px 100px; }
+.route .dim { opacity: 0.6; }
+.route-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; margin-bottom: 48px; }
+.route-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 4.6vw, 68px); line-height: 0.95; margin-top: 16px; font-variant-numeric: oldstyle-nums; }
+.route-intro { max-width: 420px; }
+.route-intro p { font-size: 17px; line-height: 1.5; opacity: 0.85; }
+.legend { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-top: 22px; opacity: 0.85; }
+.legend li { display: flex; align-items: center; gap: 10px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.lg-pano { background: #fff; }
+.lg-video { background: var(--coral); }
+.lg-soon { border: 1.5px dashed rgba(255, 255, 255, 0.6); }
+.lg-anp { border-radius: 2px !important; background: repeating-linear-gradient(35deg, rgba(255, 90, 69, 0.7) 0 1.5px, transparent 1.5px 5px); border: 1px solid var(--coral); }
+
+.map { position: relative; border-radius: 6px; overflow: visible; }
+.map svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.map .coast { fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.4s cubic-bezier(0.6, 0, 0.2, 1); }
+.map .road { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.8s cubic-bezier(0.6, 0, 0.2, 1) 0.3s; }
+.route.in .coast, .route.in .road { stroke-dashoffset: 0; }
+.map .anp { opacity: 0; transition: opacity 1s ease 1.6s; }
+.map .anp-line { stroke: var(--coral); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: 0; transition: opacity 1s ease 1.6s; }
+.route.in .anp, .route.in .anp-line { opacity: 1; }
+.map .geo { fill: rgba(255, 255, 255, 0.35); font: 400 26px var(--serif); font-style: italic; }
+.map .geo.small { font-size: 15px; fill: rgba(255, 150, 130, 0.9); font-family: var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+.map .lbl { fill: #fff; font: 500 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.map .km { fill: rgba(255, 255, 255, 0.6); font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.pin { position: absolute; transform: translate(-50%, -50%) scale(0.4); opacity: 0; transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.4), opacity 0.4s; }
+.route.in .pin { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.pin .dot { position: relative; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.15); transition: transform 0.25s; }
+.pin .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); animation: ping 2.4s ease-out infinite; }
+.pin.video .dot { background: var(--coral); box-shadow: 0 0 0 4px rgba(255, 90, 69, 0.2); }
+.pin.video .dot::after { border-color: rgba(255, 90, 69, 0.7); }
+.pin .dot svg { width: 9px; height: 9px; fill: #fff; margin-left: 1px; }
+.pin:hover .dot, .pin:focus-visible .dot { transform: scale(1.35); }
+.pin.soon { cursor: default; }
+.pin.soon .dot { width: 14px; height: 14px; background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.55); box-shadow: none; }
+.pin.soon .dot::after { display: none; }
+.pin .tag { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); white-space: nowrap; text-align: center; pointer-events: none; }
+.pin .tag.below { bottom: auto; top: 26px; }
+.pin .tag.right { bottom: auto; top: 50%; left: 26px; transform: translateY(-50%); text-align: left; }
+.pin .tag.left { bottom: auto; top: 50%; left: auto; right: 26px; transform: translateY(-50%); text-align: right; }
+.pin .tag b { display: block; font-weight: 500; }
+.pin .tag em { font-style: normal; opacity: 0.6; }
+.pin.soon .tag { opacity: 0.6; }
+@keyframes ping { 0% { transform: scale(1); opacity: 1; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
+
+.card { position: absolute; z-index: 5; width: 260px; transform: translate(-50%, calc(-100% - 56px)); background: rgba(8, 22, 52, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; overflow: hidden; pointer-events: none; animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.card .thumb { height: 120px; display: flex; align-items: flex-end; padding: 10px 12px; background: radial-gradient(120% 90% at 50% 120%, #0b2a52 30%, transparent 31%), linear-gradient(#5f7fa6, #dfe7ee 48%, #5a86ad 52%, #0b2a52); }
+.card .thumb.video { background: radial-gradient(120% 90% at 50% 120%, #0b2a52 30%, transparent 31%), linear-gradient(#5f7fa6, #f0dcc9 48%, #5a86ad 52%, #0b2a52); }
+.card .thumb span { background: rgba(0, 0, 0, 0.35); padding: 3px 7px; border-radius: 3px; }
+.card .body { padding: 14px 14px 16px; }
+.card h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin-top: 4px; }
+.card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.card .chips span { font-size: 12px; padding: 3px 9px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; }
+.card .cta { margin-top: 14px; color: #ffb2a6; }
+
+.stops { list-style: none; display: none; margin-top: 28px; }
+.stops button { width: 100%; display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.stops button span { opacity: 0.6; min-width: 64px; }
+.stops button em { margin-left: auto; font-style: normal; opacity: 0.6; }
+.stops button:disabled { opacity: 0.45; cursor: default; }
+
+.modal { position: fixed; inset: 0; z-index: 100; background: #000; animation: fade 0.4s ease both; }
+.modal iframe, .modal .v360 { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; cursor: grab; }
+.modal .v360:active { cursor: grabbing; }
+.modal-hud { position: absolute; top: 24px; left: 32px; right: 32px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4); }
+.modal-hud h3 { font-family: var(--serif); font-weight: 400; font-size: 40px; margin-top: 6px; }
+.modal-hud .close { pointer-events: auto; padding: 10px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.3); }
+.modal .drag { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); pointer-events: none; }
+@keyframes fade { from { opacity: 0; } }
+
+@media (max-width: 860px) {
+  .route { padding: 80px 20px; }
+  .route-head { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .pin .tag { display: none; }
+  .card { display: none; }
+  .stops { display: block; }
 }

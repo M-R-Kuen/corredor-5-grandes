@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { SPECIES } from "@/lib/species";
 import type { OceanHandle } from "./Ocean";
+import Nav from "./Nav";
 
 const Ocean = dynamic(() => import("./Ocean"), { ssr: false });
 
@@ -22,18 +23,7 @@ export default function Hero() {
       <Ocean onChange={setCur} onHover={setOver} apiRef={api} />
 
       <div className="hud">
-        <nav className="nav">
-          <a href="#" className="logo" aria-label="Corredor de los 5 Grandes — inicio">
-            <span className="mark" aria-hidden />
-          </a>
-          <ul>
-            <li><a href="#corredor">El corredor</a></li>
-            <li><a href="#especies">Los 5 grandes</a></li>
-            <li><a href="#recorrido">Recorrido 360°</a></li>
-            <li><a href="#visitar">Visitar</a></li>
-          </ul>
-          <span className="mono">ES / EN</span>
-        </nav>
+        <Nav />
 
         {/* especie actual: chico, arriba a la izquierda */}
         <button
